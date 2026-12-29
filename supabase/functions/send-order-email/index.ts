@@ -13,8 +13,8 @@ const CORS = {
 
 const TARGET_NOTIFY_EMAIL = Deno.env.get("ORDER_NOTIFY_EMAIL") || "lavanyapahwa717@gmail.com";
 const FALLBACK_TEST_EMAIL = "abhideepsahni123@gmail.com";
-const FROM_EMAIL          = Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev";
-const SITE_URL            = Deno.env.get("SITE_URL") || "https://lattevjouel.com";
+const FROM_EMAIL = Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev";
+const SITE_URL = Deno.env.get("SITE_URL") || "https://lattevjouel.com";
 
 function escapeHtml(value: unknown): string {
   return String(value ?? "")
@@ -229,7 +229,7 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           from: FROM_EMAIL,
-          to:   [toRecipient],
+          to: [toRecipient],
           subject,
           html,
         }),
@@ -239,14 +239,18 @@ serve(async (req) => {
 
     // 1. Admin order notification (with fallback if domain isn't verified yet)
     const adminSubject = `🛍️ New Order #${shortOrderId} — ${customerName} · ₹${Number(grandTotal).toLocaleString("en-IN")}`;
+    let deliveredTo = TARGET_NOTIFY_EMAIL;
+    let usedFallback = false;
     let result = await sendEmail(TARGET_NOTIFY_EMAIL, adminSubject, buildAdminHtml());
 
     if (!result.response.ok && TARGET_NOTIFY_EMAIL !== FALLBACK_TEST_EMAIL) {
-      console.warn("Primary recipient failed (likely unverified domain). Retrying with account email.");
+      console.warn("Primary recipient failed:", result.data);
+      deliveredTo = FALLBACK_TEST_EMAIL;
+      usedFallback = true;
       result = await sendEmail(
         FALLBACK_TEST_EMAIL,
         adminSubject,
-        buildAdminHtml(`⚠️ Note: Sent to ${FALLBACK_TEST_EMAIL} because lattevjouel.com domain is not verified yet on resend.com. Verify domain to send to ${TARGET_NOTIFY_EMAIL}.`)
+        buildAdminHtml(`⚠️ Note: Sent to ${FALLBACK_TEST_EMAIL} because sending to ${TARGET_NOTIFY_EMAIL} failed. Check Resend domain verification.`)
       );
     }
 
@@ -274,7 +278,7 @@ serve(async (req) => {
       });
     }
 
-    return new Response(JSON.stringify({ success: true, emailId: result.data.id, customerEmailSent }), {
+    return new Response(JSON.stringify({ success: true, emailId: result.data.id, deliveredTo, usedFallback, customerEmailSent }), {
       status: 200, headers: { ...CORS, "Content-Type": "application/json" },
     });
 
