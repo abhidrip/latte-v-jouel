@@ -51,13 +51,13 @@ function OrderConfirmPage() {
   useEffect(() => {
     const el = confettiRef.current;
     if (!el) return;
-    const colors = ["#6B7326","#E8B98A","#C9A96E","#4F5820","#fff"];
+    const colors = ["#6B7326", "#E8B98A", "#C9A96E", "#4F5820", "#fff"];
     for (let i = 0; i < 48; i++) {
       const dot = document.createElement("div");
       const color = colors[Math.floor(Math.random() * colors.length)];
       const size = 6 + Math.random() * 8;
       const angle = Math.random() * 360;
-      const dist  = 80 + Math.random() * 120;
+      const dist = 80 + Math.random() * 120;
       dot.style.cssText = `
         position:absolute; width:${size}px; height:${size}px;
         border-radius:${Math.random() > 0.5 ? "50%" : "2px"};
@@ -120,7 +120,7 @@ function OrderConfirmPage() {
             ✓
           </div>
           <h1 className="font-display" style={{ fontSize: "clamp(2rem, 6vw, 3.2rem)", fontWeight: 300, color: "var(--color-umber)", lineHeight: 1.1, marginBottom: "0.75rem" }}>
-            {isCOD ? "Order Placed!" : "Payment Confirmed!"}
+            Order Placed!
           </h1>
           <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.9rem", color: "var(--color-umber)", opacity: 0.65, lineHeight: 1.8, maxWidth: 420, margin: "0 auto" }}>
             {isCOD
@@ -337,14 +337,14 @@ function OrderProgress({ status }: { status: string }) {
 
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { label: string; bg: string; color: string }> = {
-    paid:        { label: "Confirmed",    bg: "rgba(40,167,69,0.12)",  color: "#2a7a1f" },
-    cod_pending: { label: "COD Pending",  bg: "rgba(185,120,40,0.12)", color: "#b97828" },
-    pending:     { label: "Pending",      bg: "rgba(107,115,38,0.1)",  color: "#4f5820" },
-    processing:  { label: "Packing",      bg: "rgba(40,100,200,0.1)",  color: "#2864c8" },
-    shipped:     { label: "Shipped",      bg: "rgba(40,100,200,0.12)", color: "#2864c8" },
-    delivered:   { label: "Delivered",    bg: "rgba(40,167,69,0.15)",  color: "#2a7a1f" },
-    cancelled:   { label: "Cancelled",    bg: "rgba(160,60,60,0.1)",   color: "#a03c3c" },
-    refunded:    { label: "Refunded",     bg: "rgba(160,60,60,0.1)",   color: "#a03c3c" },
+    paid: { label: "Confirmed", bg: "rgba(40,167,69,0.12)", color: "#2a7a1f" },
+    cod_pending: { label: "COD Pending", bg: "rgba(185,120,40,0.12)", color: "#b97828" },
+    pending: { label: "Pending", bg: "rgba(107,115,38,0.1)", color: "#4f5820" },
+    processing: { label: "Packing", bg: "rgba(40,100,200,0.1)", color: "#2864c8" },
+    shipped: { label: "Shipped", bg: "rgba(40,100,200,0.12)", color: "#2864c8" },
+    delivered: { label: "Delivered", bg: "rgba(40,167,69,0.15)", color: "#2a7a1f" },
+    cancelled: { label: "Cancelled", bg: "rgba(160,60,60,0.1)", color: "#a03c3c" },
+    refunded: { label: "Refunded", bg: "rgba(160,60,60,0.1)", color: "#a03c3c" },
   };
   const s = map[status] ?? { label: status, bg: "rgba(107,115,38,0.1)", color: "#4f5820" };
   return (

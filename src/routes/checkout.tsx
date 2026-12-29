@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useCart } from "../context/CartContext";
 import { supabase } from "../lib/supabase";
 import { MAGIC_CHECKOUT_ENABLED, normalizeIndianPhone } from "../lib/razorpay";
@@ -569,6 +569,8 @@ function CheckoutPage() {
   const [state, setState] = useState("");
   const [pincode, setPincode] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [redirectingToOrder, setRedirectingToOrder] = useState(false);
+  const completingOrderRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
@@ -646,9 +648,11 @@ function CheckoutPage() {
     setCouponError("");
   };
 
-  // Redirect to cart if empty
+  // Redirect to cart if empty (never interrupt redirect to /order/$id after payment!)
   useEffect(() => {
-    if (items.length === 0) navigate({ to: "/cart" });
+    if (items.length === 0 && !completingOrderRef.current) {
+      navigate({ to: "/cart" });
+    }
   }, [items.length, navigate]);
 
   // Pre-fill verified phone if customer previously signed in on /my-orders
@@ -895,9 +899,11 @@ function CheckoutPage() {
             }
 
             if (verifyData.orderId) {
-              // Order, stock deduction, coupon usage & notification email handled atomically server-side
+              // Lock out empty-cart redirect before clearing cart so buyer lands on /order/$id
+              completingOrderRef.current = true;
+              setRedirectingToOrder(true);
               clearCart();
-              navigate({ to: "/order/$id", params: { id: verifyData.orderId } });
+              navigate({ to: "/order/$id", params: { id: verifyData.orderId }, replace: true });
               return;
             }
 
@@ -909,8 +915,10 @@ function CheckoutPage() {
               verifyData.paymentDetails ?? null
             );
             notifyOrder(saved);
+            completingOrderRef.current = true;
+            setRedirectingToOrder(true);
             clearCart();
-            navigate({ to: "/order/$id", params: { id: saved.orderId } });
+            navigate({ to: "/order/$id", params: { id: saved.orderId }, replace: true });
           } catch (verifyErr) {
             setErrorMsg(
               verifyErr instanceof Error
@@ -954,6 +962,50 @@ function CheckoutPage() {
     else if (step === "review") setStep("address");
     else if (step === "payment") setStep("review");
   };
+
+  if (redirectingToOrder) {
+    return (
+      <div
+        style={{
+          background: "var(--background)",
+          color: "var(--foreground)",
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "2rem",
+          textAlign: "center",
+          gap: "1rem",
+        }}
+      >
+        <div
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: "50%",
+            background: "linear-gradient(135deg, #4F5820, #6B7326)",
+            color: "#fff",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: "1.6rem",
+          }}
+        >
+          ✓
+        </div>
+        <h1
+          className="font-display"
+          style={{ fontSize: "clamp(1.8rem, 5vw, 2.6rem)", fontWeight: 300, color: "var(--color-umber)", margin: 0 }}
+        >
+          Order Placed!
+        </h1>
+        <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.85rem", opacity: 0.65, margin: 0 }}>
+          Taking you to your order confirmation…
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div style={{ background: "var(--background)", color: "var(--foreground)", minHeight: "100vh" }}>
@@ -1063,7 +1115,7 @@ function CheckoutPage() {
                   label="Full Name"
                   value={name}
                   onChange={setName}
-                  placeholder="Lavanya Pahwa"
+                  placeholder="Your full name"
                   required
                 />
                 <Field
@@ -1072,7 +1124,7 @@ function CheckoutPage() {
                   value={phone}
                   onChange={setPhone}
                   type="tel"
-                  placeholder="+91 98765 43210"
+                  placeholder="10-digit mobile number"
                   required
                   hint={
                     MAGIC_CHECKOUT_ENABLED
