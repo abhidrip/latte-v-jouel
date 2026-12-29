@@ -15,7 +15,7 @@ interface CouponRow {
   code: string;
   summary: string | null;
   description: string | null;
-  type: "percentage" | "fixed_amount";
+  type: "percentage" | "fixed_amount" | "free_shipping";
   value: number;
   max_discount: number | null;
   min_order: number;
@@ -127,27 +127,31 @@ serve(async (req) => {
       );
     }
 
+    const isFreeShipping = coupon.type === "free_shipping";
     let discountPaise = 0;
-    if (coupon.type === "percentage") {
-      const basePaise = subtotalPaise ?? 0;
-      discountPaise = Math.round((basePaise * Number(coupon.value)) / 100);
-      if (coupon.max_discount !== null && Number(coupon.max_discount) > 0) {
-        discountPaise = Math.min(discountPaise, Math.round(Number(coupon.max_discount) * 100));
+
+    if (!isFreeShipping) {
+      if (coupon.type === "percentage") {
+        const basePaise = subtotalPaise ?? 0;
+        discountPaise = Math.round((basePaise * Number(coupon.value)) / 100);
+        if (coupon.max_discount !== null && Number(coupon.max_discount) > 0) {
+          discountPaise = Math.min(discountPaise, Math.round(Number(coupon.max_discount) * 100));
+        }
+      } else {
+        discountPaise = Math.round(Number(coupon.value) * 100);
       }
-    } else {
-      discountPaise = Math.round(Number(coupon.value) * 100);
-    }
 
-    // Round to whole rupees so UI preview and Razorpay order total always match identically
-    discountPaise = Math.round(discountPaise / 100) * 100;
+      // Round to whole rupees so UI preview and Razorpay order total always match identically
+      discountPaise = Math.round(discountPaise / 100) * 100;
 
-    // Keep final payable amount at least ₹1 (100 paise) for Razorpay
-    if (subtotalPaise !== null) {
-      discountPaise = Math.max(0, Math.min(discountPaise, Math.max(0, subtotalPaise - 100)));
-    }
+      // Keep final payable amount at least ₹1 (100 paise) for Razorpay
+      if (subtotalPaise !== null) {
+        discountPaise = Math.max(0, Math.min(discountPaise, Math.max(0, subtotalPaise - 100)));
+      }
 
-    if (discountPaise <= 0) {
-      return errorResponse("NOT_APPLICABLE", "This coupon is not applicable to your cart.");
+      if (discountPaise <= 0) {
+        return errorResponse("NOT_APPLICABLE", "This coupon is not applicable to your cart.");
+      }
     }
 
     const savedRupees = Math.round(discountPaise / 100);
@@ -159,11 +163,14 @@ serve(async (req) => {
           type: "coupon",
           code: coupon.code,
           value: discountPaise,
-          value_type: "fixed_amount",
+          value_type: isFreeShipping ? "free_shipping" : "fixed_amount",
+          free_shipping: isFreeShipping,
           description:
             coupon.summary ||
             coupon.description ||
-            `₹${savedRupees.toLocaleString("en-IN")} off applied`,
+            (isFreeShipping
+              ? "Free pan-India shipping applied"
+              : `₹${savedRupees.toLocaleString("en-IN")} off applied`),
         },
       }),
       { status: 200, headers: { ...CORS, "Content-Type": "application/json" } }

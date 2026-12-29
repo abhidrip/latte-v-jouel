@@ -241,6 +241,7 @@ function Field({
 interface AppliedCoupon {
   code: string;
   discountRupees: number;
+  freeShipping: boolean;
   description: string;
 }
 
@@ -268,7 +269,8 @@ function OrderSidebar({
   couponError: string;
 }) {
   const discount = appliedCoupon?.discountRupees ?? 0;
-  const finalTotal = Math.max(1, subtotal - discount) + shipping;
+  const effectiveShipping = appliedCoupon?.freeShipping ? 0 : shipping;
+  const finalTotal = Math.max(1, subtotal - discount) + effectiveShipping;
 
   return (
     <div
@@ -374,7 +376,14 @@ function OrderSidebar({
           }}
         >
           <span>Shipping (Pan-India)</span>
-          <span>₹{shipping}</span>
+          {effectiveShipping === 0 ? (
+            <span style={{ color: "#2a7a1f", fontWeight: 700 }}>
+              <span style={{ textDecoration: "line-through", opacity: 0.45, marginRight: "0.35rem", fontWeight: 400 }}>₹{shipping}</span>
+              Free
+            </span>
+          ) : (
+            <span>₹{effectiveShipping}</span>
+          )}
         </div>
         {MAGIC_CHECKOUT_ENABLED ? (
           <div
@@ -410,7 +419,9 @@ function OrderSidebar({
                     {appliedCoupon.code} applied
                   </div>
                   <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.64rem", color: "#2a7a1f", opacity: 0.85 }}>
-                    You save ₹{appliedCoupon.discountRupees.toLocaleString("en-IN")}
+                    {appliedCoupon.freeShipping
+                      ? `Free pan-India shipping (saved ₹${shipping})`
+                      : `You save ₹${appliedCoupon.discountRupees.toLocaleString("en-IN")}`}
                   </div>
                 </div>
                 <button
@@ -566,7 +577,9 @@ function CheckoutPage() {
 
   const shipping = FLAT_SHIPPING_FEE;
   const discountRupees = !MAGIC_CHECKOUT_ENABLED ? (appliedCoupon?.discountRupees ?? 0) : 0;
-  const grandTotal = Math.max(1, total - discountRupees) + shipping;
+  const effectiveShipping =
+    !MAGIC_CHECKOUT_ENABLED && appliedCoupon?.freeShipping ? 0 : shipping;
+  const grandTotal = Math.max(1, total - discountRupees) + effectiveShipping;
   const steps = MAGIC_CHECKOUT_ENABLED ? MAGIC_STEPS : MANUAL_STEPS;
 
   // Clear applied coupon if cart subtotal changes
@@ -602,8 +615,13 @@ function CheckoutPage() {
         setCouponError(data?.error?.description ?? "Invalid coupon code.");
         return;
       }
-      const discountAmt = Math.round(Number(data.promotion.value ?? 0) / 100);
-      if (discountAmt <= 0) {
+      const isFreeShipping =
+        data.promotion.free_shipping === true ||
+        data.promotion.value_type === "free_shipping";
+      const discountAmt = isFreeShipping
+        ? 0
+        : Math.round(Number(data.promotion.value ?? 0) / 100);
+      if (!isFreeShipping && discountAmt <= 0) {
         setAppliedCoupon(null);
         setCouponError("This coupon is not applicable to your cart.");
         return;
@@ -611,6 +629,7 @@ function CheckoutPage() {
       setAppliedCoupon({
         code: String(data.promotion.code).toUpperCase(),
         discountRupees: discountAmt,
+        freeShipping: isFreeShipping,
         description: String(data.promotion.description ?? ""),
       });
       setCouponInput("");

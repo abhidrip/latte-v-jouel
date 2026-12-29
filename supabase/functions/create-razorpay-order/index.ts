@@ -575,6 +575,7 @@ serve(async (req) => {
     // Server-side coupon validation for Standard Checkout (Magic Checkout applies coupons via Razorpay API)
     let appliedCouponCode: string | null = null;
     let appliedDiscountRupees = 0;
+    let appliedFreeShipping = false;
 
     if (!isMagic && typeof coupon_code === "string" && coupon_code.trim()) {
       const normalizedCode = coupon_code.trim().toUpperCase();
@@ -628,28 +629,37 @@ serve(async (req) => {
         );
       }
 
-      let rawDiscountRupees = 0;
-      if (coupon.type === "percentage") {
-        rawDiscountRupees = Math.round((subtotalRupees * Number(coupon.value)) / 100);
-        if (coupon.max_discount !== null && Number(coupon.max_discount) > 0) {
-          rawDiscountRupees = Math.min(rawDiscountRupees, Math.round(Number(coupon.max_discount)));
-        }
-      } else {
-        rawDiscountRupees = Math.round(Number(coupon.value));
-      }
-
-      // Keep product portion at least ₹1; flat ₹120 pan-India shipping always applies
-      appliedDiscountRupees = Math.max(
-        0,
-        Math.min(rawDiscountRupees, Math.max(0, Math.round(subtotalRupees) - 1))
-      );
-      if (appliedDiscountRupees > 0) {
+      if (coupon.type === "free_shipping") {
+        appliedFreeShipping = true;
+        appliedDiscountRupees = 0;
         appliedCouponCode = String(coupon.code).toUpperCase();
+      } else {
+        let rawDiscountRupees = 0;
+        if (coupon.type === "percentage") {
+          rawDiscountRupees = Math.round((subtotalRupees * Number(coupon.value)) / 100);
+          if (coupon.max_discount !== null && Number(coupon.max_discount) > 0) {
+            rawDiscountRupees = Math.min(rawDiscountRupees, Math.round(Number(coupon.max_discount)));
+          }
+        } else {
+          rawDiscountRupees = Math.round(Number(coupon.value));
+        }
+
+        // Keep product portion at least ₹1; flat ₹120 pan-India shipping always applies unless free_shipping coupon
+        appliedDiscountRupees = Math.max(
+          0,
+          Math.min(rawDiscountRupees, Math.max(0, Math.round(subtotalRupees) - 1))
+        );
+        if (appliedDiscountRupees > 0) {
+          appliedCouponCode = String(coupon.code).toUpperCase();
+        }
       }
     }
 
+    const effectiveShippingRupees = appliedFreeShipping ? 0 : FLAT_SHIPPING_FEE_RUPEES;
+    const effectiveShippingPaise = effectiveShippingRupees * 100;
+
     const payableStandardPaise =
-      Math.max(100, subtotalPaise - appliedDiscountRupees * 100) + FLAT_SHIPPING_FEE_PAISE;
+      Math.max(100, subtotalPaise - appliedDiscountRupees * 100) + effectiveShippingPaise;
 
     const orderPayload: Record<string, unknown> = {
       amount: isMagic ? subtotalPaise : payableStandardPaise,
@@ -721,7 +731,7 @@ serve(async (req) => {
       shipping_address: stagedAddress,
       items: verifiedItems,
       subtotal: subtotalRupees,
-      shipping_fee: FLAT_SHIPPING_FEE_RUPEES,
+      shipping_fee: effectiveShippingRupees,
       coupon_code: appliedCouponCode,
       discount_amount: appliedDiscountRupees,
     });

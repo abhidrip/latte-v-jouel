@@ -15,7 +15,7 @@ interface CouponRow {
   code: string;
   summary: string | null;
   description: string | null;
-  type: "percentage" | "fixed_amount";
+  type: "percentage" | "fixed_amount" | "free_shipping";
   value: number;
   max_discount: number | null;
   min_order: number;
@@ -70,9 +70,11 @@ serve(async (req) => {
 
     const promotions = active.map((c) => {
       const defaultSummary =
-        c.type === "percentage"
-          ? `${c.value}% off`
-          : `₹${Number(c.value).toLocaleString("en-IN")} off`;
+        c.type === "free_shipping"
+          ? "Free shipping"
+          : c.type === "percentage"
+            ? `${c.value}% off`
+            : `₹${Number(c.value).toLocaleString("en-IN")} off`;
 
       const minNote =
         Number(c.min_order) > 0
@@ -86,10 +88,13 @@ serve(async (req) => {
         summary: c.summary || defaultSummary,
         description: c.description || `${defaultSummary} · ${minNote}`,
         value:
-          c.type === "percentage"
-            ? Math.round(Number(c.max_discount ?? 0) * 100)
-            : Math.round(Number(c.value) * 100),
-        value_type: c.type === "percentage" ? "percentage" : "fixed_amount",
+          c.type === "free_shipping"
+            ? 0
+            : c.type === "percentage"
+              ? Math.round(Number(c.max_discount ?? 0) * 100)
+              : Math.round(Number(c.value) * 100),
+        value_type: c.type,
+        free_shipping: c.type === "free_shipping",
       };
     });
 
