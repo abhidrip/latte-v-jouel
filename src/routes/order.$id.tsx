@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/order/$id")({
   head: () => ({
@@ -32,6 +32,7 @@ export type Order = {
 function OrderConfirmPage() {
   const { id } = Route.useParams();
   const confettiRef = useRef<HTMLDivElement>(null);
+  const [copiedId, setCopiedId] = useState(false);
 
   const { data: order, isLoading, isError } = useQuery({
     queryKey: ["order", id],
@@ -130,15 +131,33 @@ function OrderConfirmPage() {
         </div>
 
         {/* Order reference */}
-        <div style={{ background: "rgba(107,115,38,0.06)", border: "1px solid rgba(107,115,38,0.15)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "1.5rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+        <div style={{ background: "rgba(107,115,38,0.06)", border: "1px solid rgba(107,115,38,0.15)", borderRadius: 10, padding: "1rem 1.25rem", marginBottom: "1rem", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
           <div>
-            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--color-gold)", opacity: 0.8, marginBottom: "0.2rem" }}>Order ID</div>
-            <div style={{ fontFamily: "monospace", fontSize: "0.75rem", color: "var(--color-umber)", opacity: 0.6 }}>{order.id.split("-")[0].toUpperCase()}</div>
+            <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--color-gold)", opacity: 0.8, marginBottom: "0.2rem" }}>Order ID (save to track)</div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+              <span style={{ fontFamily: "monospace", fontSize: "0.95rem", fontWeight: 700, color: "var(--color-umber)" }}>#{order.id.split("-")[0].toUpperCase()}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(order.id.split("-")[0].toUpperCase());
+                  setCopiedId(true);
+                  setTimeout(() => setCopiedId(false), 1800);
+                }}
+                style={{ padding: "0.18rem 0.55rem", borderRadius: 5, border: "1px solid rgba(107,115,38,0.28)", background: "rgba(255,248,228,0.6)", fontFamily: "'DM Sans', sans-serif", fontSize: "0.6rem", fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--color-umber)", cursor: "pointer" }}
+              >
+                {copiedId ? "Copied ✓" : "Copy"}
+              </button>
+            </div>
           </div>
           <div style={{ textAlign: "right" }}>
             <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.6rem", letterSpacing: "0.18em", textTransform: "uppercase", color: "var(--color-gold)", opacity: 0.8, marginBottom: "0.2rem" }}>Status</div>
             <StatusPill status={order.status} />
           </div>
+        </div>
+
+        {/* Live 4-step order progress */}
+        <div style={{ background: "rgba(232,185,138,0.08)", border: "1px solid rgba(232,185,138,0.18)", borderRadius: 12, padding: "1.1rem 1rem 0.85rem", marginBottom: "1.5rem" }}>
+          <OrderProgress status={order.status} />
         </div>
 
         {/* Items */}
@@ -233,7 +252,7 @@ function OrderConfirmPage() {
             to="/my-orders"
             style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-umber)", opacity: 0.7, textDecoration: "underline" }}
           >
-            View All My Orders →
+            Track an Order Anytime →
           </Link>
           <a
             href={`https://wa.me/918077762221?text=${encodeURIComponent(`Hi! I just placed order ${order.id.split("-")[0].toUpperCase()} on lattevjouel.com. Looking forward to it! 💛`)}`}
@@ -249,15 +268,83 @@ function OrderConfirmPage() {
   );
 }
 
+function OrderProgress({ status }: { status: string }) {
+  const steps = [
+    { key: "paid", label: "Confirmed" },
+    { key: "processing", label: "Packing" },
+    { key: "shipped", label: "Shipped" },
+    { key: "delivered", label: "Delivered" },
+  ];
+  const s = (status || "").toLowerCase();
+  const idx =
+    s === "delivered"
+      ? 3
+      : s === "shipped"
+        ? 2
+        : s === "processing"
+          ? 1
+          : s === "paid" || s === "cod_pending" || s === "pending"
+            ? 0
+            : -1;
+
+  if (idx === -1) {
+    return (
+      <div style={{ textAlign: "center", fontFamily: "'DM Sans', sans-serif", fontSize: "0.78rem", color: "#a03c3c", fontWeight: 600 }}>
+        Order status: {s === "refunded" ? "Refunded" : s === "cancelled" ? "Cancelled" : status}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+      {steps.map((st, i) => {
+        const done = i <= idx;
+        const active = i === idx;
+        return (
+          <div key={st.key} style={{ display: "flex", alignItems: "center", flex: i < steps.length - 1 ? 1 : 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.35rem", minWidth: 56 }}>
+              <div
+                style={{
+                  width: 26,
+                  height: 26,
+                  borderRadius: "50%",
+                  background: done ? "var(--color-gold)" : "rgba(107,115,38,0.14)",
+                  color: done ? "#fff" : "var(--color-umber)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "0.68rem",
+                  fontWeight: 700,
+                  fontFamily: "'DM Sans', sans-serif",
+                  boxShadow: active ? "0 0 0 4px rgba(107,115,38,0.16)" : "none",
+                }}
+              >
+                {i < idx ? "✓" : i + 1}
+              </div>
+              <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.6rem", letterSpacing: "0.08em", textTransform: "uppercase", color: done ? "var(--color-gold)" : "var(--color-umber)", opacity: done ? 1 : 0.45, fontWeight: active ? 700 : 500 }}>
+                {st.label}
+              </span>
+            </div>
+            {i < steps.length - 1 && (
+              <div style={{ flex: 1, height: 2, background: i < idx ? "var(--color-gold)" : "rgba(107,115,38,0.15)", marginTop: -17 }} />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function StatusPill({ status }: { status: string }) {
   const map: Record<string, { label: string; bg: string; color: string }> = {
-    paid:        { label: "Paid",         bg: "rgba(40,167,69,0.12)",  color: "#2a7a1f" },
+    paid:        { label: "Confirmed",    bg: "rgba(40,167,69,0.12)",  color: "#2a7a1f" },
     cod_pending: { label: "COD Pending",  bg: "rgba(185,120,40,0.12)", color: "#b97828" },
     pending:     { label: "Pending",      bg: "rgba(107,115,38,0.1)",  color: "#4f5820" },
-    processing:  { label: "Processing",   bg: "rgba(40,100,200,0.1)",  color: "#2864c8" },
+    processing:  { label: "Packing",      bg: "rgba(40,100,200,0.1)",  color: "#2864c8" },
     shipped:     { label: "Shipped",      bg: "rgba(40,100,200,0.12)", color: "#2864c8" },
     delivered:   { label: "Delivered",    bg: "rgba(40,167,69,0.15)",  color: "#2a7a1f" },
     cancelled:   { label: "Cancelled",    bg: "rgba(160,60,60,0.1)",   color: "#a03c3c" },
+    refunded:    { label: "Refunded",     bg: "rgba(160,60,60,0.1)",   color: "#a03c3c" },
   };
   const s = map[status] ?? { label: status, bg: "rgba(107,115,38,0.1)", color: "#4f5820" };
   return (
