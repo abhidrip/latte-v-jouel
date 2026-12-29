@@ -29,6 +29,9 @@ export const WHATSAPP_URL = {
   review: `https://wa.me/${WHATSAPP.phone}?text=${encodeURIComponent(WHATSAPP.reviewCTA)}`,
 };
 
+export const FLAT_SHIPPING_FEE = 120; // ₹120 flat pan-India
+export const FLAT_SHIPPING_FEE_PAISE = FLAT_SHIPPING_FEE * 100;
+
 export const CATEGORIES = ["all", "rings", "cuffs", "bangles", "bracelets", "pendants", "earrings", "necklaces", "anklets", "sets"] as const;
 export type Category = (typeof CATEGORIES)[number];
 

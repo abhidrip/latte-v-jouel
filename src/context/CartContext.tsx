@@ -6,11 +6,14 @@ import { useNavigate } from "@tanstack/react-router";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type CartItem = {
+  productId?: string;
   name: string;
   price: number;
   img?: string;
   href?: string;
   quantity: number;
+  /** Internal only — never displayed as a number on the storefront */
+  maxStock?: number | null;
 };
 
 type CartContextValue = {
@@ -27,6 +30,11 @@ type CartContextValue = {
 
 const CartCtx = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "lattev_cart_v1";
+
+function exceedsStock(items: CartItem[], target: { productId?: string; name: string; maxStock?: number | null }, nextTotalForProduct: number): boolean {
+  if (target.maxStock === null || target.maxStock === undefined) return false;
+  return nextTotalForProduct > target.maxStock;
+}
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
@@ -59,16 +67,41 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   // ── Actions ─────────────────────────────────────────────────
 
   const addItem = useCallback((item: Omit<CartItem, "quantity">) => {
+    let blocked = false;
+
     setItems((prev) => {
+      const sameProductTotal = item.productId
+        ? prev.filter((i) => i.productId === item.productId).reduce((s, i) => s + i.quantity, 0)
+        : prev.filter((i) => i.name === item.name).reduce((s, i) => s + i.quantity, 0);
+
+      if (item.maxStock === 0 || exceedsStock(prev, item, sameProductTotal + 1)) {
+        blocked = true;
+        return prev;
+      }
+
       const existing = prev.find((i) => i.name === item.name);
       if (existing) {
         return prev.map((i) =>
-          i.name === item.name ? { ...i, quantity: i.quantity + 1 } : i,
+          i.name === item.name
+            ? {
+                ...i,
+                productId: item.productId ?? i.productId,
+                maxStock: item.maxStock !== undefined ? item.maxStock : i.maxStock,
+                quantity: i.quantity + 1,
+              }
+            : i,
         );
       }
       return [...prev, { ...item, quantity: 1 }];
     });
-    
+
+    if (blocked) {
+      toast.error("Unavailable", {
+        description: "No more units of this piece are currently available.",
+      });
+      return;
+    }
+
     toast("Added to Cart", {
       description: `${item.name} has been added to your cart.`,
       action: {
@@ -83,10 +116,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setQty = useCallback((name: string, qty: number) => {
+    let blocked = false;
+
     setItems((prev) => {
       if (qty < 1) return prev.filter((i) => i.name !== name);
+      const target = prev.find((i) => i.name === name);
+      if (!target) return prev;
+
+      if (target.maxStock !== null && target.maxStock !== undefined && qty > target.quantity) {
+        const otherSameProduct = target.productId
+          ? prev
+              .filter((i) => i.productId === target.productId && i.name !== name)
+              .reduce((s, i) => s + i.quantity, 0)
+          : 0;
+        if (otherSameProduct + qty > target.maxStock) {
+          blocked = true;
+          return prev;
+        }
+      }
+
       return prev.map((i) => (i.name === name ? { ...i, quantity: qty } : i));
     });
+
+    if (blocked) {
+      toast.error("Unavailable", {
+        description: "No more units of this piece are currently available.",
+      });
+    }
   }, []);
 
   const clearCart = useCallback(() => setItems([]), []);

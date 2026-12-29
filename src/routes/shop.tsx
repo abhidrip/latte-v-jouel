@@ -47,6 +47,7 @@ type Product = {
   img?: string;
   link?: string;
   sold?: boolean;
+  stock?: number | null;
   category: Category;
   has_image: boolean;
   description?: string;
@@ -137,6 +138,7 @@ function ShopPage() {
               </div>
             </div>
             <a href="https://instagram.com/lattevjouel" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--color-gold)] transition-colors">@lattevjouel</a>
+            <Link to="/my-orders" className="hover:text-[var(--color-gold)] transition-colors">My Orders</Link>
             <Link to="/luxe" style={{ color: "var(--color-gold)", fontStyle: "italic", letterSpacing: "0.12em" }}>Luxe ✦</Link>
             {/* Search icon */}
             <button
@@ -214,8 +216,9 @@ function ShopPage() {
                       key={p.name}
                       {...p}
                       productId={p.id}
+                      stock={p.stock ?? null}
                       secondaryImg={secondaryImagesMap?.get(p.id)}
-                      onAddToCart={p.price && !p.sold ? () => addItem({ name: p.name, price: p.price!, img: p.img, href: `/product/${p.id}` }) : undefined}
+                      onAddToCart={p.price && !p.sold && p.stock !== 0 ? () => addItem({ productId: p.id, name: p.name, price: p.price!, img: p.img, href: `/product/${p.id}`, maxStock: p.stock ?? null }) : undefined}
                     />
                   ))}
                 </div>
@@ -237,8 +240,9 @@ function ShopPage() {
                         key={p.name}
                         {...p}
                         productId={p.id}
+                        stock={p.stock ?? null}
                         secondaryImg={secondaryImagesMap?.get(p.id)}
-                        onAddToCart={p.price && !p.sold ? () => addItem({ name: p.name, price: p.price!, img: p.img, href: `/product/${p.id}` }) : undefined}
+                        onAddToCart={p.price && !p.sold && p.stock !== 0 ? () => addItem({ productId: p.id, name: p.name, price: p.price!, img: p.img, href: `/product/${p.id}`, maxStock: p.stock ?? null }) : undefined}
                       />
                     ))}
                   </div>
@@ -262,6 +266,7 @@ function ShopPage() {
               <Link to="/shop" search={{ category: "all" }} className="hover:text-[var(--color-gold)] transition-colors">Collection</Link>
               <Link to="/wishlist" className="hover:text-[var(--color-gold)] transition-colors">Wishlist</Link>
               <Link to="/cart" className="hover:text-[var(--color-gold)] transition-colors">Cart</Link>
+              <Link to="/my-orders" className="hover:text-[var(--color-gold)] transition-colors">My Orders</Link>
             </div>
           </div>
           <div>

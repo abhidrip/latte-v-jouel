@@ -30,6 +30,7 @@ type Product = {
   was?: number;
   img?: string;
   sold?: boolean;
+  stock?: number | null;
   category: string;
 };
 
@@ -41,7 +42,7 @@ function useSearchProducts(q: string) {
     queryFn: async () => {
       const { data } = await supabase
         .from("products")
-        .select("id, name, price, was, img, sold, category")
+        .select("id, name, price, was, img, sold, stock, category")
         .order("name");
       return (data ?? []) as Product[];
     },
@@ -331,9 +332,13 @@ function SearchResultCard({ product }: { product: Product }) {
               <span style={{ opacity: 0.3, fontSize: "0.65rem", textTransform: "uppercase", letterSpacing: "0.15em", fontFamily: "'DM Sans'" }}>No image</span>
             </div>
           )}
-          {product.sold && (
-            <div style={{ position: "absolute", top: "0.6rem", left: "0.6rem", background: "rgba(160,60,60,0.85)", color: "white", padding: "0.2rem 0.6rem", fontSize: "0.55rem", textTransform: "uppercase", letterSpacing: "0.12em", borderRadius: 999, fontFamily: "'DM Sans'" }}>
-              Sold Out
+          {(product.sold || product.stock === 0) ? (
+            <div style={{ position: "absolute", top: "0.6rem", left: "0.6rem", background: "rgba(160,60,60,0.9)", color: "white", padding: "0.2rem 0.6rem", fontSize: "0.55rem", textTransform: "uppercase", letterSpacing: "0.12em", borderRadius: 999, fontFamily: "'DM Sans'" }}>
+              Out of Stock
+            </div>
+          ) : (
+            <div style={{ position: "absolute", top: "0.6rem", left: "0.6rem", background: "rgba(59,107,40,0.88)", color: "white", padding: "0.2rem 0.6rem", fontSize: "0.55rem", textTransform: "uppercase", letterSpacing: "0.12em", borderRadius: 999, fontFamily: "'DM Sans'" }}>
+              In Stock
             </div>
           )}
         </div>

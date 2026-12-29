@@ -80,7 +80,7 @@ function TermsPage() {
         { q: "Is the jewellery waterproof?", a: "Our anti-tarnish collections are designed to withstand everyday wear. However, to extend the life and shine of your jewellery, we recommend avoiding prolonged exposure to perfumes, harsh chemicals, chlorine, and salt water." },
         { q: "Is your jewellery hypoallergenic?", a: "Most of our anti-tarnish jewellery is skin-friendly and suitable for sensitive skin. If you have specific allergies, please refer to the product description or contact us before placing your order." },
         { q: "How long does shipping take?", a: "Orders are processed within 2 working days and are usually delivered within 5–10 business days, depending on your location." },
-        { q: "Do you offer free shipping?", a: "Yes. We offer free shipping on all orders above ₹1,000." },
+        { q: "What are the shipping charges?", a: "We charge a flat shipping fee of ₹120 pan-India on all orders. We currently accept prepaid orders only (UPI, Cards, Net Banking, and Wallets)." },
         { q: "Can I cancel my order?", a: "Yes. Orders can be cancelled within 12 hours of placing them by sending us a DM on our official Instagram page. Orders that have already been processed or shipped cannot be cancelled." },
         { q: "Do you accept returns or exchanges?", a: "We do not accept returns or exchanges once an order has been delivered. If you receive a damaged or incorrect item, please contact us within 24 hours with an uninterrupted unboxing video." },
         { q: "How can I track my order?", a: "Once your order is shipped, you'll receive a tracking link via email or WhatsApp (if provided)." },

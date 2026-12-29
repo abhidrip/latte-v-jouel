@@ -10,6 +10,8 @@ export type LuxuryPiece = {
   category: string;
   description: string | null;
   material: string | null;
+  sold?: boolean | null;
+  stock?: number | null;
 };
 
 /**
@@ -26,7 +28,7 @@ export function useLuxuryPieces() {
       // First try fetching products with luxury=true
       const { data, error } = await supabase
         .from('products')
-        .select('id, name, img, price, was, category, description, material')
+        .select('id, name, img, price, was, category, description, material, sold, stock')
         .eq('luxury', true)
         .eq('sold', false)
         .order('created_at', { ascending: false });
@@ -42,7 +44,7 @@ export function useLuxuryPieces() {
       // Fallback: If no products have luxury=true yet, select top tier pieces by price
       const { data: topTier, error: topError } = await supabase
         .from('products')
-        .select('id, name, img, price, was, category, description, material')
+        .select('id, name, img, price, was, category, description, material, sold, stock')
         .eq('sold', false)
         .order('price', { ascending: false })
         .limit(4);

@@ -11,17 +11,20 @@ export const Route = createFileRoute("/order/$id")({
 });
 
 type OrderItem = { name: string; price: number; quantity: number; img?: string };
-type Order = {
+export type Order = {
   id: string;
   status: string;
   customer_name: string;
   customer_email?: string;
   customer_phone: string;
-  shipping_address: { line1: string; line2?: string; city: string; state: string; pincode: string };
+  shipping_address: { line1: string; line2?: string; city: string; state: string; pincode: string; country?: string };
   items: OrderItem[];
   subtotal: number;
   shipping_fee: number;
+  discount_amount?: number;
+  coupon_code?: string | null;
   total_amount: number;
+  tracking_number?: string | null;
   razorpay_payment_id?: string;
   created_at: string;
 };
@@ -33,13 +36,13 @@ function OrderConfirmPage() {
   const { data: order, isLoading, isError } = useQuery({
     queryKey: ["order", id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("orders")
-        .select("*")
-        .eq("id", id)
-        .single();
+      const { data, error } = await supabase.rpc("get_order_by_id", {
+        p_order_id: id,
+      });
       if (error) throw error;
-      return data as Order;
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row) throw new Error("Order not found");
+      return row as Order;
     },
   });
 
@@ -157,8 +160,17 @@ function OrderConfirmPage() {
           </div>
           <div style={{ borderTop: "1px solid rgba(107,115,38,0.12)", marginTop: "1rem", paddingTop: "0.85rem", display: "flex", flexDirection: "column", gap: "0.35rem" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", color: "var(--color-umber)", opacity: 0.55 }}>
+              <span>Subtotal</span><span>₹{order.subtotal.toLocaleString("en-IN")}</span>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", color: "var(--color-umber)", opacity: 0.55 }}>
               <span>Shipping</span><span>{order.shipping_fee === 0 ? "Free" : `₹${order.shipping_fee}`}</span>
             </div>
+            {Number(order.discount_amount ?? 0) > 0 && (
+              <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", color: "#2a7a1f", fontWeight: 600 }}>
+                <span>Discount{order.coupon_code ? ` (${order.coupon_code})` : ""}</span>
+                <span>−₹{Number(order.discount_amount).toLocaleString("en-IN")}</span>
+              </div>
+            )}
             <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "'DM Sans', sans-serif", fontSize: "0.95rem", fontWeight: 700, color: "var(--color-umber)" }}>
               <span>Total</span><span>₹{order.total_amount.toLocaleString("en-IN")}</span>
             </div>
@@ -170,9 +182,19 @@ function OrderConfirmPage() {
           <h3 style={{ fontFamily: "'Cormorant Garamond', serif", fontSize: "1rem", fontWeight: 400, color: "var(--color-umber)", marginBottom: "0.6rem" }}>Delivering To</h3>
           <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.82rem", color: "var(--color-umber)", opacity: 0.7, lineHeight: 1.9 }}>
             <strong>{order.customer_name}</strong><br />
-            {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}<br />
-            {addr.city}, {addr.state} — {addr.pincode}<br />
-            India · {order.customer_phone}
+            {addr?.line1}{addr?.line2 ? `, ${addr.line2}` : ""}<br />
+            {(addr?.city || addr?.state || addr?.pincode) && (
+              <>
+                {[addr.city, addr.state].filter(Boolean).join(", ")}
+                {addr.pincode ? ` — ${addr.pincode}` : ""}<br />
+              </>
+            )}
+            {addr?.country || "India"} · {order.customer_phone}
+            {order.tracking_number && (
+              <div style={{ marginTop: "0.5rem", fontSize: "0.75rem", color: "var(--color-gold)", fontWeight: 600 }}>
+                Tracking ID: {order.tracking_number}
+              </div>
+            )}
           </div>
         </div>
 
@@ -198,7 +220,7 @@ function OrderConfirmPage() {
         </div>
 
         {/* CTAs */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "0.85rem", alignItems: "center" }}>
           <Link
             to="/shop"
             search={{ category: "all" }}
@@ -206,6 +228,12 @@ function OrderConfirmPage() {
             style={{ display: "inline-block" }}
           >
             Continue Shopping
+          </Link>
+          <Link
+            to="/my-orders"
+            style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", letterSpacing: "0.14em", textTransform: "uppercase", color: "var(--color-umber)", opacity: 0.7, textDecoration: "underline" }}
+          >
+            View All My Orders →
           </Link>
           <a
             href={`https://wa.me/918077762221?text=${encodeURIComponent(`Hi! I just placed order ${order.id.split("-")[0].toUpperCase()} on lattevjouel.com. Looking forward to it! 💛`)}`}

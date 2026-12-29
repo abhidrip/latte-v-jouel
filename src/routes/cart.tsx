@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCart } from "../context/CartContext";
+import { FLAT_SHIPPING_FEE } from "../lib/constants";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -269,7 +270,7 @@ function CartPage() {
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
                   <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", color: "var(--color-umber)", opacity: 0.55 }}>Shipping</span>
                   <span style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.72rem", color: "var(--color-gold)" }}>
-                    {total >= 1000 ? "Free" : "Calculated at checkout"}
+                    ₹{FLAT_SHIPPING_FEE} (Pan-India)
                   </span>
                 </div>
               </div>
@@ -277,7 +278,7 @@ function CartPage() {
               {/* Total */}
               <div style={{ borderTop: "1px solid rgba(107,115,38,0.28)", paddingTop: "1.2rem", display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.75rem" }}>
                 <span style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, fontSize: "1.1rem", color: "var(--color-umber)", letterSpacing: "0.04em" }}>Total</span>
-                <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, fontSize: "1.18rem", color: "var(--color-umber)" }}>₹{total.toLocaleString("en-IN")}</span>
+                <span style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, fontSize: "1.18rem", color: "var(--color-umber)" }}>₹{(total + FLAT_SHIPPING_FEE).toLocaleString("en-IN")}</span>
               </div>
 
 
@@ -309,7 +310,7 @@ function CartPage() {
               </Link>
 
               <p style={{ fontFamily: "'DM Sans', sans-serif", fontSize: "0.62rem", color: "var(--color-umber)", opacity: 0.35, textAlign: "center", marginTop: "0.75rem" }}>
-                UPI · Cards · COD · 256-bit SSL
+                Prepaid Only · UPI · Cards · NetBanking · 256-bit SSL
               </p>
 
               {/* ── Trust & payment badges ── */}
@@ -340,7 +341,7 @@ function CartPage() {
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M5 12h14M12 5l7 7-7 7"/>
                     </svg>
-                    {total >= 1000 ? "Free shipping applied" : `Free shipping over ₹1,000`}
+                    Flat ₹{FLAT_SHIPPING_FEE} pan-India shipping
                   </span>
                 </div>
               </div>

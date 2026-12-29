@@ -12,6 +12,7 @@ interface LiquidGlassCardProps {
   price?: number;
   was?: number;
   sold?: boolean;
+  stock?: number | null;
   description?: string;
   /** Optional: called when the user clicks "Add to Cart" */
   onAddToCart?: () => void;
@@ -26,12 +27,14 @@ export const LiquidGlassCard: React.FC<LiquidGlassCardProps> = ({
   price,
   was,
   sold,
+  stock,
   description,
   onAddToCart,
 }) => {
   const { isWishlisted, toggleWishlist } = useWishlist();
   const wishlisted = productId ? isWishlisted(productId) : false;
   const [isHovered, setIsHovered] = useState(false);
+  const isOutOfStock = Boolean(sold) || stock === 0;
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -70,7 +73,7 @@ export const LiquidGlassCard: React.FC<LiquidGlassCardProps> = ({
         ) : (
           <div className="lg-card__placeholder" />
         )}
-        {sold && <span className="lg-card__ribbon">Sold</span>}
+        {isOutOfStock && <span className="lg-card__ribbon">Out of Stock</span>}
 
         {/* Wishlist heart button */}
         {productId && (
@@ -124,11 +127,38 @@ export const LiquidGlassCard: React.FC<LiquidGlassCardProps> = ({
             <span>₹{price.toLocaleString('en-IN')}</span>
             {was != null && <em>₹{was.toLocaleString('en-IN')}</em>}
           </p>
-        ) : sold ? (
-          <p className="lg-card__price"><span>Sold out</span></p>
+        ) : isOutOfStock ? (
+          <p className="lg-card__price"><span>Out of Stock</span></p>
         ) : null}
-        {!sold && (productId || href) && <span className="lg-card__cta">View Piece →</span>}
-        {!sold && onAddToCart && (
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.3rem",
+            marginTop: "0.2rem",
+            fontFamily: "'DM Sans', sans-serif",
+            fontSize: "0.6rem",
+            fontWeight: 600,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            color: isOutOfStock ? "#a03c3c" : "#3b6b28",
+            opacity: 0.9,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 5,
+              height: 5,
+              borderRadius: "50%",
+              background: isOutOfStock ? "#a03c3c" : "#3b6b28",
+              display: "inline-block",
+            }}
+          />
+          {isOutOfStock ? "Out of Stock" : "In Stock"}
+        </div>
+        {(productId || href) && <span className="lg-card__cta">View Piece →</span>}
+        {!isOutOfStock && onAddToCart && (
           <button
             type="button"
             className="lg-card__add-btn"
@@ -146,22 +176,20 @@ export const LiquidGlassCard: React.FC<LiquidGlassCardProps> = ({
     </div>
   );
 
-  // Use TanStack Router <Link> for internal navigation — avoids full page reloads
-  if (!sold) {
-    if (productId) {
-      return (
-        <Link to="/product/$id" params={{ id: productId }} className="lg-card__link">
-          {inner}
-        </Link>
-      );
-    }
-    if (href) {
-      return (
-        <a href={href} target="_blank" rel="noopener noreferrer" className="lg-card__link">
-          {inner}
-        </a>
-      );
-    }
+  // Allow viewing both In Stock and Out of Stock pieces so buyers can wishlist or enquire
+  if (productId) {
+    return (
+      <Link to="/product/$id" params={{ id: productId }} className="lg-card__link">
+        {inner}
+      </Link>
+    );
+  }
+  if (!isOutOfStock && href) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className="lg-card__link">
+        {inner}
+      </a>
+    );
   }
   return <div className="lg-card__link lg-card__link--static">{inner}</div>;
 };

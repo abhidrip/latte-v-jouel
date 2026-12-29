@@ -132,7 +132,7 @@ function WishlistPage() {
                     <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem" }}>
                       {item.price && (
                         <button
-                          onClick={() => addItem({ name: item.name, price: item.price!, img: item.img, href: item.href })}
+                          onClick={() => addItem({ productId: item.id, name: item.name, price: item.price!, img: item.img, href: item.href })}
                           className="liquid-glass-btn"
                           style={{ flex: 1, textAlign: "center", fontSize: "0.7rem", padding: "0.65rem 1rem" }}
                         >

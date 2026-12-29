@@ -385,6 +385,24 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+[functions.create-razorpay-order]
+verify_jwt = false
+
+[functions.send-order-email]
+verify_jwt = false
+
+[functions.shipping-info]
+verify_jwt = false
+
+[functions.get-promotions]
+verify_jwt = false
+
+[functions.apply-promotions]
+verify_jwt = false
+
+[functions.get-orders-by-phone]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as LuxeRouteImport } from './routes/luxe'
+import { Route as MyOrdersRouteImport } from './routes/my-orders'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as WishlistRouteImport } from './routes/wishlist'
@@ -40,6 +41,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const LuxeRoute = LuxeRouteImport.update({
   id: '/luxe',
   path: '/luxe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyOrdersRoute = MyOrdersRouteImport.update({
+  id: '/my-orders',
+  path: '/my-orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -88,6 +94,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/luxe': typeof LuxeRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
@@ -102,6 +109,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/luxe': typeof LuxeRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
@@ -117,6 +125,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/luxe': typeof LuxeRoute
+  '/my-orders': typeof MyOrdersRoute
   '/search': typeof SearchRoute
   '/shop': typeof ShopRoute
   '/wishlist': typeof WishlistRoute
@@ -133,6 +142,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/luxe'
+    | '/my-orders'
     | '/search'
     | '/shop'
     | '/wishlist'
@@ -147,6 +157,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/luxe'
+    | '/my-orders'
     | '/search'
     | '/shop'
     | '/wishlist'
@@ -161,6 +172,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/luxe'
+    | '/my-orders'
     | '/search'
     | '/shop'
     | '/wishlist'
@@ -176,6 +188,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   LuxeRoute: typeof LuxeRoute
+  MyOrdersRoute: typeof MyOrdersRoute
   SearchRoute: typeof SearchRoute
   ShopRoute: typeof ShopRoute
   WishlistRoute: typeof WishlistRoute
@@ -214,6 +227,13 @@ declare module '@tanstack/react-router' {
       path: '/luxe'
       fullPath: '/luxe'
       preLoaderRoute: typeof LuxeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-orders': {
+      id: '/my-orders'
+      path: '/my-orders'
+      fullPath: '/my-orders'
+      preLoaderRoute: typeof MyOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -280,6 +300,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   LuxeRoute: LuxeRoute,
+  MyOrdersRoute: MyOrdersRoute,
   SearchRoute: SearchRoute,
   ShopRoute: ShopRoute,
   WishlistRoute: WishlistRoute,

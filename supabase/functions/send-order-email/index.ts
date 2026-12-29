@@ -13,6 +13,15 @@ const TARGET_NOTIFY_EMAIL = Deno.env.get("ORDER_NOTIFY_EMAIL") || "lavanyapahwa7
 const FALLBACK_TEST_EMAIL = "abhideepsahni123@gmail.com";
 const FROM_EMAIL          = Deno.env.get("RESEND_FROM_EMAIL") || "onboarding@resend.dev";
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: CORS });
@@ -28,6 +37,8 @@ serve(async (req) => {
       items,
       subtotal,
       shippingFee,
+      discountAmount = 0,
+      couponCode = null,
       grandTotal,
     } = await req.json();
 
@@ -44,16 +55,18 @@ serve(async (req) => {
       .map(
         (i) =>
           `<tr>
-            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;">${i.name}</td>
-            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;text-align:center;">${i.quantity}</td>
-            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;text-align:right;">₹${(i.price * i.quantity).toLocaleString("en-IN")}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;">${escapeHtml(i.name)}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;text-align:center;">${Number(i.quantity)}</td>
+            <td style="padding:10px 12px;border-bottom:1px solid #f0e8d8;font-family:'Helvetica Neue',sans-serif;font-size:14px;color:#3d3416;text-align:right;">₹${(Number(i.price) * Number(i.quantity)).toLocaleString("en-IN")}</td>
           </tr>`
       )
       .join("");
 
-    const addr = address as { line1: string; line2?: string; city: string; state: string; pincode: string };
-    const addressStr = [addr.line1, addr.line2, `${addr.city}, ${addr.state} — ${addr.pincode}`, "India"]
+    const addr = (address || {}) as { line1?: string; line2?: string; city?: string; state?: string; pincode?: string };
+    const cityStatePin = [addr.city, addr.state].filter(Boolean).join(", ") + (addr.pincode ? ` — ${addr.pincode}` : "");
+    const addressStr = [addr.line1, addr.line2, cityStatePin.trim(), "India"]
       .filter(Boolean)
+      .map(escapeHtml)
       .join("<br>");
 
     // ── HTML email ─────────────────────────────────────────────────
@@ -89,9 +102,9 @@ serve(async (req) => {
       <div style="margin-bottom:28px;">
         <div style="font-size:11px;letter-spacing:0.25em;text-transform:uppercase;color:#6B7326;margin-bottom:12px;">Customer</div>
         <div style="background:#fdf8f0;border-radius:8px;padding:16px 20px;font-size:14px;color:#3d3416;line-height:1.9;">
-          <strong>${customerName}</strong><br>
-          📱 ${customerPhone}
-          ${customerEmail ? `<br>✉️ ${customerEmail}` : ""}
+          <strong>${escapeHtml(customerName)}</strong><br>
+          📱 ${escapeHtml(customerPhone)}
+          ${customerEmail ? `<br>✉️ ${escapeHtml(customerEmail)}` : ""}
         </div>
       </div>
 
@@ -123,9 +136,13 @@ serve(async (req) => {
         <div style="display:flex;justify-content:space-between;font-size:13px;color:#3d3416;opacity:0.6;margin-bottom:8px;">
           <span>Subtotal</span><span>₹${Number(subtotal).toLocaleString("en-IN")}</span>
         </div>
-        <div style="display:flex;justify-content:space-between;font-size:13px;color:#3d3416;opacity:0.6;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:#3d3416;opacity:0.6;margin-bottom:8px;">
           <span>Shipping</span><span>${shippingFee === 0 ? "Free" : `₹${shippingFee}`}</span>
         </div>
+        ${Number(discountAmount) > 0 ? `
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:#2a7a1f;margin-bottom:12px;">
+          <span>Discount${couponCode ? ` (${escapeHtml(couponCode)})` : ""}</span><span>-₹${Number(discountAmount).toLocaleString("en-IN")}</span>
+        </div>` : ""}
         <div style="display:flex;justify-content:space-between;font-size:18px;font-weight:700;color:#3d3416;">
           <span>Total</span><span>₹${Number(grandTotal).toLocaleString("en-IN")}</span>
         </div>

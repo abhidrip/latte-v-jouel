@@ -261,15 +261,23 @@ function SizeSelector({ sizes, selected, onSelect }: { sizes: string[]; selected
   );
 }
 
-// ── Stock badge ───────────────────────────────────────────────────────────────
+// ── Stock badge (never displays exact numeric quantity) ───────────────────────
 function StockBadge({ stock, sold }: { stock?: number | null; sold?: boolean }) {
-  if (sold || stock === 0) {
-    return <span style={{ display: "inline-block", padding: "0.25rem 0.75rem", background: "rgba(160,60,60,0.12)", color: "#a03c3c", borderRadius: 999, fontFamily: "'DM Sans', sans-serif", fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>Sold Out</span>;
+  const isOutOfStock = Boolean(sold) || stock === 0;
+  if (isOutOfStock) {
+    return (
+      <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.25rem 0.75rem", background: "rgba(160,60,60,0.12)", color: "#a03c3c", borderRadius: 999, fontFamily: "'DM Sans', sans-serif", fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+        <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#a03c3c" }} />
+        Out of Stock
+      </span>
+    );
   }
-  if (stock !== null && stock !== undefined && stock <= 3) {
-    return <span style={{ display: "inline-block", padding: "0.25rem 0.75rem", background: "rgba(185,120,40,0.12)", color: "#b97828", borderRadius: 999, fontFamily: "'DM Sans', sans-serif", fontSize: "0.65rem", letterSpacing: "0.1em", textTransform: "uppercase" }}>Only {stock} left</span>;
-  }
-  return null;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.25rem 0.75rem", background: "rgba(59,107,40,0.12)", color: "#3b6b28", borderRadius: 999, fontFamily: "'DM Sans', sans-serif", fontSize: "0.65rem", fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>
+      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: "50%", background: "#3b6b28" }} />
+      In Stock
+    </span>
+  );
 }
 
 // ── Trust badges ──────────────────────────────────────────────────────────────
@@ -391,10 +399,12 @@ function ProductPage() {
       return;
     }
     addItem({
+      productId: product.id,
       name: product.name + (selectedSize ? ` (Size ${selectedSize})` : ""),
       price: product.price!,
       img: product.img,
       href: `/product/${product.id}`,
+      maxStock: product.stock ?? null,
     });
   };
 
@@ -602,7 +612,7 @@ function ProductPage() {
               ) : (
                 <div style={{ display: "flex", gap: "0.5rem" }}>
                   <div style={{ flex: 1, padding: "1.1rem", textAlign: "center", fontFamily: "'DM Sans', sans-serif", fontSize: "0.75rem", letterSpacing: "0.22em", textTransform: "uppercase", color: "var(--color-umber)", opacity: 0.4, border: "1px solid rgba(107,115,38,0.2)", borderRadius: 10 }}>
-                    Sold Out
+                    Out of Stock
                   </div>
                   <button
                     onClick={handleToggleWishlist}

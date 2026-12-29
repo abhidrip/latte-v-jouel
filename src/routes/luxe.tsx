@@ -48,6 +48,7 @@ function LuxeNavbar() {
               <a href={WHATSAPP_URL.general} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}>Concierge</a>
               <Link to="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
               <Link to="/cart" onClick={() => setMenuOpen(false)}>Cart</Link>
+              <Link to="/my-orders" onClick={() => setMenuOpen(false)}>My Orders</Link>
             </div>
             <div className="luxe-mobile-handle">@lattevjouel</div>
           </div>
@@ -158,10 +159,12 @@ function LuxePage() {
                   price={p.price ?? undefined}
                   was={p.was ?? undefined}
                   description={p.description ?? undefined}
+                  sold={Boolean(p.sold)}
+                  stock={p.stock ?? null}
                   secondaryImg={secondaryImagesMap?.get(p.id)}
                   onAddToCart={
-                    p.price
-                      ? () => addItem({ name: p.name, price: p.price!, img: p.img ?? undefined, href: `/product/${p.id}` })
+                    p.price && !p.sold && p.stock !== 0
+                      ? () => addItem({ productId: p.id, name: p.name, price: p.price!, img: p.img ?? undefined, href: `/product/${p.id}`, maxStock: p.stock ?? null })
                       : undefined
                   }
                 />
@@ -181,6 +184,7 @@ function LuxePage() {
           <div className="luxe-footer__links">
             <Link to="/" className="luxe-footer__link">Back to Home</Link>
             <Link to="/shop" search={{ category: "all" }} className="luxe-footer__link">Full Collection</Link>
+            <Link to="/my-orders" className="luxe-footer__link">My Orders</Link>
             <a href="https://instagram.com/lattevjouel" target="_blank" rel="noopener noreferrer" className="luxe-footer__link">@lattevjouel</a>
             <a href={WHATSAPP_URL.general} target="_blank" rel="noopener noreferrer" className="luxe-footer__link">Concierge</a>
           </div>

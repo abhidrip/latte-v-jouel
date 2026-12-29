@@ -501,7 +501,7 @@ function Index() {
           const unlock = () => {
             if (video) {
               video.muted = true;
-              video.play().catch(() => {});
+              video.play().catch(() => { });
             }
           };
           window.addEventListener('touchstart', unlock, { once: true, passive: true });
@@ -710,6 +710,7 @@ function Index() {
                 <span style={{ background: "var(--color-gold)", color: "white", fontSize: "0.65rem", fontWeight: 700, minWidth: 20, height: 20, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 4px" }}>{count}</span>
               )}
             </Link>
+            <Link to="/my-orders" onClick={() => setIsMobileMenuOpen(false)}>My Orders</Link>
           </div>
           <div className="mt-auto pb-8 uppercase text-sm tracking-widest" style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}>
             @lattevjouel
@@ -754,6 +755,7 @@ function Index() {
               </div>
               <a href="#about" className="hover:text-[var(--color-gold)] transition-colors story-link">About</a>
               <a href="#contact" className="hover:text-[var(--color-gold)] transition-colors story-link">Contact</a>
+              <Link to="/my-orders" className="hover:text-[var(--color-gold)] transition-colors story-link">My Orders</Link>
               <Link to="/luxe" className="story-link" style={{ color: "var(--color-gold)", fontStyle: "italic", letterSpacing: "0.12em" }}>Luxe ✦</Link>
             </div>
 
@@ -1147,6 +1149,7 @@ function Index() {
               <li><a href="#about" className="hover:text-[var(--color-gold)] transition-colors">About</a></li>
               <li><a href="#contact" className="hover:text-[var(--color-gold)] transition-colors">Contact</a></li>
               <li><Link to="/wishlist" className="hover:text-[var(--color-gold)] transition-colors">Wishlist</Link></li>
+              <li><Link to="/my-orders" className="hover:text-[var(--color-gold)] transition-colors">My Orders</Link></li>
               <li><Link to="/search" search={{ q: "" }} className="hover:text-[var(--color-gold)] transition-colors">Search</Link></li>
             </ul>
           </div>

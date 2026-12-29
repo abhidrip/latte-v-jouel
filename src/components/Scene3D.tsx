@@ -47,18 +47,18 @@ export function Scene3D({ variant = "hero", className, active = true }: { varian
     const goldColor = new THREE.Color("#C9A96E");
     const goldMaterial = isMobile
       ? new THREE.MeshStandardMaterial({
-          color: goldColor,
-          metalness: 0.95,
-          roughness: 0.22,
-        })
+        color: goldColor,
+        metalness: 0.95,
+        roughness: 0.22,
+      })
       : new THREE.MeshPhysicalMaterial({
-          color: goldColor,
-          metalness: 1,
-          roughness: 0.18,
-          clearcoat: 1,
-          clearcoatRoughness: 0.15,
-          envMapIntensity: 1.4,
-        });
+        color: goldColor,
+        metalness: 1,
+        roughness: 0.18,
+        clearcoat: 1,
+        clearcoatRoughness: 0.15,
+        envMapIntensity: 1.4,
+      });
 
     // ── Geometry ──────────────────────────────────────────────────────
     // Mobile: optimize segment counts (~85% fewer vertices) for 60fps mobile GPU rendering

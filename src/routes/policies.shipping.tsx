@@ -95,8 +95,8 @@ function ShippingPolicy() {
 
       <h2 style={h2Style}>Shipping Charges</h2>
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-        <li style={liStyle}>· Free shipping on all orders above ₹1,000.</li>
-        <li style={liStyle}>· Shipping charges for orders below ₹1,000 will be calculated and displayed at checkout.</li>
+        <li style={liStyle}>· Flat shipping fee of ₹120 pan-India on all orders.</li>
+        <li style={liStyle}>· Prepaid orders only (UPI, Cards, Net Banking, and Wallets). Cash on Delivery is not available.</li>
       </ul>
 
       <h2 style={h2Style}>Order Tracking</h2>
